@@ -1,0 +1,1334 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Vortex Health AI — Dashboard</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+  <style>
+    :root {
+      --color-background-primary: #ffffff;
+      --color-background-secondary: #f5f6f8;
+      --color-background-tertiary: #f0f1f3;
+      --color-text-primary: #1a1a1a;
+      --color-text-secondary: #666666;
+      --color-text-tertiary: #999999;
+      --color-border-tertiary: #e0e0e0;
+      --color-border-secondary: #d4d4d4;
+      --border-radius-md: 6px;
+      --border-radius-lg: 8px;
+      --font-sans: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      --font-mono: 'Monaco', 'Menlo', monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      color: var(--color-text-primary);
+      background: var(--color-background-tertiary);
+    }
+
+    .app {
+      display: grid;
+      grid-template-columns: 220px 1fr;
+      min-height: 100vh;
+    }
+
+    /* ===== SIDEBAR ===== */
+    .sidebar {
+      background: var(--color-background-primary);
+      border-right: 0.5px solid var(--color-border-tertiary);
+      padding: 1.25rem 0;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      max-height: 100vh;
+      overflow-y: auto;
+    }
+
+    .s-logo {
+      padding: 0 1.25rem 1.25rem;
+      border-bottom: 0.5px solid var(--color-border-tertiary);
+      margin-bottom: 0.5rem;
+    }
+
+    .s-logo-icon {
+      width: 32px;
+      height: 32px;
+      background: #0C447C;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 8px;
+      color: white;
+      font-weight: bold;
+      font-size: 16px;
+    }
+
+    .s-logo-name {
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--color-text-primary);
+    }
+
+    .s-logo-sub {
+      font-size: 11px;
+      color: var(--color-text-tertiary);
+    }
+
+    .s-nav-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 1.25rem;
+      font-size: 13px;
+      color: var(--color-text-secondary);
+      cursor: pointer;
+      border-left: 2px solid transparent;
+      transition: all 0.15s;
+      user-select: none;
+    }
+
+    .s-nav-item:hover {
+      background: var(--color-background-secondary);
+      color: var(--color-text-primary);
+    }
+
+    .s-nav-item.active {
+      background: #e3eef7;
+      color: #0C447C;
+      border-left-color: #185FA5;
+      font-weight: 500;
+    }
+
+    .s-section {
+      font-size: 10px;
+      color: var(--color-text-tertiary);
+      padding: 12px 1.25rem 4px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      margin-top: 8px;
+    }
+
+    .s-badge {
+      margin-left: auto;
+      background: #FCEBEB;
+      color: #A32D2D;
+      font-size: 10px;
+      padding: 1px 6px;
+      border-radius: 20px;
+      font-weight: 500;
+    }
+
+    .s-badge-ok {
+      background: #EAF3DE;
+      color: #3B6D11;
+    }
+
+    .sidebar-footer {
+      margin-top: auto;
+      padding: 1rem 1.25rem;
+      border-top: 0.5px solid var(--color-border-tertiary);
+      font-size: 11px;
+      color: var(--color-text-tertiary);
+    }
+
+    .sync-time {
+      font-size: 12px;
+      color: var(--color-text-secondary);
+      margin-top: 2px;
+    }
+
+    /* ===== MAIN ===== */
+    .main {
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .topbar {
+      background: var(--color-background-primary);
+      border-bottom: 0.5px solid var(--color-border-tertiary);
+      padding: 0.875rem 1.5rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .page-title {
+      font-size: 16px;
+      font-weight: 500;
+    }
+
+    .page-sub {
+      font-size: 12px;
+      color: var(--color-text-secondary);
+      margin-top: 2px;
+    }
+
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .live-indicator {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .live-dot {
+      width: 7px;
+      height: 7px;
+      background: #639922;
+      border-radius: 50%;
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.4; }
+    }
+
+    .live-label {
+      font-size: 12px;
+      color: #3B6D11;
+    }
+
+    .refresh-btn {
+      font-size: 12px;
+      padding: 5px 12px;
+      border-radius: var(--border-radius-md);
+      border: 0.5px solid var(--color-border-secondary);
+      background: transparent;
+      color: var(--color-text-secondary);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      transition: all 0.2s;
+    }
+
+    .refresh-btn:hover {
+      background: var(--color-background-secondary);
+    }
+
+    /* ===== CONTENT ===== */
+    .content {
+      padding: 1.25rem 1.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+      overflow-y: auto;
+      flex: 1;
+    }
+
+    .kpi-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+    }
+
+    .kpi {
+      background: var(--color-background-secondary);
+      border-radius: var(--border-radius-md);
+      padding: 0.875rem 1rem;
+    }
+
+    .kpi-lbl {
+      font-size: 11px;
+      color: var(--color-text-secondary);
+      margin-bottom: 5px;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .kpi-val {
+      font-size: 22px;
+      font-weight: 600;
+      color: var(--color-text-primary);
+    }
+
+    .kpi-delta {
+      font-size: 11px;
+      margin-top: 3px;
+    }
+
+    .delta-g {
+      color: #3B6D11;
+    }
+
+    .delta-r {
+      color: #A32D2D;
+    }
+
+    .row2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .row3 {
+      display: grid;
+      grid-template-columns: 2fr 1fr;
+      gap: 10px;
+    }
+
+    .card {
+      background: var(--color-background-primary);
+      border: 0.5px solid var(--color-border-tertiary);
+      border-radius: var(--border-radius-lg);
+      padding: 1rem 1.25rem;
+    }
+
+    .card-hdr {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 0.875rem;
+    }
+
+    .card-title {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--color-text-secondary);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .seg-ctrl {
+      display: flex;
+      gap: 3px;
+    }
+
+    .seg-btn {
+      font-size: 11px;
+      padding: 3px 10px;
+      border-radius: var(--border-radius-md);
+      border: 0.5px solid var(--color-border-tertiary);
+      background: transparent;
+      color: var(--color-text-secondary);
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .seg-btn.on {
+      background: #185FA5;
+      color: white;
+      border-color: #185FA5;
+    }
+
+    .chart-wrap {
+      position: relative;
+      width: 100%;
+      height: 200px;
+    }
+
+    .alert-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 8px 0;
+      border-bottom: 0.5px solid var(--color-border-tertiary);
+    }
+
+    .alert-item:last-child {
+      border-bottom: none;
+    }
+
+    .a-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      margin-top: 4px;
+      flex-shrink: 0;
+    }
+
+    .a-red { background: #E24B4A; }
+    .a-amber { background: #EF9F27; }
+    .a-blue { background: #378ADD; }
+    .a-green { background: #639922; }
+
+    .a-title {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--color-text-primary);
+    }
+
+    .a-meta {
+      font-size: 11px;
+      color: var(--color-text-secondary);
+      margin-top: 2px;
+    }
+
+    .a-badge {
+      font-size: 10px;
+      padding: 2px 8px;
+      border-radius: 20px;
+      margin-left: auto;
+      flex-shrink: 0;
+      white-space: nowrap;
+    }
+
+    .bc { background: #FCEBEB; color: #A32D2D; }
+    .bw { background: #FAEEDA; color: #854F0B; }
+    .bi { background: #E6F1FB; color: #185FA5; }
+    .bg { background: #EAF3DE; color: #3B6D11; }
+
+    .fi-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 6px;
+      font-size: 12px;
+    }
+
+    .fi-lbl {
+      width: 130px;
+      color: var(--color-text-secondary);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-size: 11px;
+    }
+
+    .fi-bg {
+      flex: 1;
+      height: 7px;
+      background: var(--color-background-secondary);
+      border-radius: 4px;
+      overflow: hidden;
+    }
+
+    .fi-fill {
+      height: 100%;
+      border-radius: 4px;
+    }
+
+    .fi-val {
+      width: 36px;
+      text-align: right;
+      color: var(--color-text-primary);
+      font-weight: 500;
+    }
+
+    .metric-mini-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .metric-mini {
+      background: var(--color-background-secondary);
+      border-radius: var(--border-radius-md);
+      padding: 0.75rem;
+      text-align: center;
+    }
+
+    .mm-val {
+      font-size: 20px;
+      font-weight: 600;
+      color: var(--color-text-primary);
+    }
+
+    .mm-lbl {
+      font-size: 10px;
+      color: var(--color-text-secondary);
+      margin-top: 2px;
+    }
+
+    .source-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 0;
+      border-bottom: 0.5px solid var(--color-border-tertiary);
+      font-size: 12px;
+    }
+
+    .source-row:last-child {
+      border-bottom: none;
+    }
+
+    .src-ok {
+      font-size: 10px;
+      padding: 2px 8px;
+      border-radius: 20px;
+      background: #EAF3DE;
+      color: #3B6D11;
+    }
+
+    .src-lag {
+      font-size: 10px;
+      padding: 2px 8px;
+      border-radius: 20px;
+      background: #FAEEDA;
+      color: #854F0B;
+    }
+
+    .prog-section {
+      margin-top: 0.5rem;
+    }
+
+    .prog-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+      font-size: 12px;
+    }
+
+    .prog-lbl {
+      width: 80px;
+      color: var(--color-text-secondary);
+      font-size: 11px;
+    }
+
+    .prog-bg {
+      flex: 1;
+      height: 6px;
+      background: var(--color-background-secondary);
+      border-radius: 3px;
+      overflow: hidden;
+    }
+
+    .prog-fill {
+      height: 100%;
+      border-radius: 3px;
+    }
+
+    .prog-val {
+      width: 32px;
+      text-align: right;
+      font-size: 11px;
+      color: var(--color-text-secondary);
+    }
+
+    .phase-badge {
+      font-size: 10px;
+      padding: 2px 8px;
+      border-radius: 20px;
+      margin-left: auto;
+    }
+
+    .pf1 { background: #E6F1FB; color: #185FA5; }
+    .pf2 { background: #EAF3DE; color: #3B6D11; }
+    .pf3 { background: #FAEEDA; color: #854F0B; }
+    .pf4 { background: #FCEBEB; color: #A32D2D; }
+
+    .icon {
+      font-size: 16px;
+      width: 1em;
+      height: 1em;
+    }
+
+    /* Responsive */
+    @media (max-width: 1024px) {
+      .kpi-row {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    @media (max-width: 768px) {
+      .app {
+        grid-template-columns: 1fr;
+      }
+      .sidebar {
+        display: none;
+      }
+      .kpi-row {
+        grid-template-columns: 1fr;
+      }
+      .row2, .row3 {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+
+<div class="app">
+  <!-- SIDEBAR -->
+  <div class="sidebar">
+    <div class="s-logo">
+      <div class="s-logo-icon">⚡</div>
+      <div class="s-logo-name">Vortex Health AI</div>
+      <div class="s-logo-sub">v1.0 · Produção</div>
+    </div>
+
+    <div class="s-section">Monitoramento</div>
+    <div class="s-nav-item active" onclick="showPage('overview')">📊 Visão geral</div>
+    <div class="s-nav-item" onclick="showPage('forecast')">📈 Previsões<span class="s-badge">3</span></div>
+    <div class="s-nav-item" onclick="showPage('alerts')">🔔 Alertas<span class="s-badge">2</span></div>
+
+    <div class="s-section">Sistema</div>
+    <div class="s-nav-item" onclick="showPage('models')">⚙️ Modelos ML</div>
+    <div class="s-nav-item" onclick="showPage('data')">🗄️ Fontes de dados</div>
+    <div class="s-nav-item" onclick="showPage('deploy')">🚀 Deploy<span class="s-badge s-badge-ok">OK</span></div>
+
+    <div class="sidebar-footer">
+      <div>Última sincronização</div>
+      <div class="sync-time" id="sync-time">há 3 minutos</div>
+    </div>
+  </div>
+
+  <!-- MAIN -->
+  <div class="main">
+    <div class="topbar">
+      <div>
+        <div class="page-title" id="page-title">Visão geral</div>
+        <div class="page-sub" id="page-sub">Monitoramento em tempo real do sistema</div>
+      </div>
+      <div class="topbar-right">
+        <div class="live-indicator">
+          <div class="live-dot"></div>
+          <div class="live-label">Ao vivo</div>
+        </div>
+        <button class="refresh-btn" onclick="location.reload()">🔄 Atualizar</button>
+      </div>
+    </div>
+
+    <div class="content" id="page-content">
+      <!-- Content rendered here -->
+    </div>
+  </div>
+</div>
+
+<script>
+  const charts = {};
+
+  function showPage(page) {
+    // Update nav
+    document.querySelectorAll('.s-nav-item').forEach(el => el.classList.remove('active'));
+    event.target.closest('.s-nav-item').classList.add('active');
+
+    // Destroy old charts
+    Object.values(charts).forEach(chart => chart?.destroy?.());
+
+    // Render page
+    if (page === 'overview') renderOverview();
+    else if (page === 'forecast') renderForecast();
+    else if (page === 'alerts') renderAlerts();
+    else if (page === 'models') renderModels();
+    else if (page === 'data') renderData();
+    else if (page === 'deploy') renderDeploy();
+  }
+
+  function renderOverview() {
+    document.getElementById('page-title').textContent = 'Visão geral';
+    document.getElementById('page-sub').textContent = 'Monitoramento em tempo real do sistema';
+    
+    document.getElementById('page-content').innerHTML = `
+      <div class="kpi-row">
+        <div class="kpi">
+          <div class="kpi-lbl">🏥 Pacientes monitorados</div>
+          <div class="kpi-val">12.4K</div>
+          <div class="kpi-delta delta-g">+8% vs. semana passada</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-lbl">⚠️ Alertas ativos</div>
+          <div class="kpi-val">27</div>
+          <div class="kpi-delta delta-r">3 críticos</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-lbl">✅ Taxa de precisão</div>
+          <div class="kpi-val">94.2%</div>
+          <div class="kpi-delta delta-g">modelo v2.1</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-lbl">⏱️ Latência P95</div>
+          <div class="kpi-val">142ms</div>
+          <div class="kpi-delta delta-g">dentro do SLA</div>
+        </div>
+      </div>
+
+      <div class="row3">
+        <div class="card">
+          <div class="card-hdr">
+            <div class="card-title">📊 Previsões por 24h</div>
+            <div class="seg-ctrl">
+              <button class="seg-btn on">Gráfico</button>
+              <button class="seg-btn">Tabela</button>
+            </div>
+          </div>
+          <div class="chart-wrap">
+            <canvas id="overview-chart" role="img" aria-label="Previsões de carga nas próximas 24 horas">Carregando gráfico...</canvas>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-hdr">
+            <div class="card-title">⚡ Alertas recentes</div>
+          </div>
+          <div class="alert-item">
+            <div class="a-dot a-red"></div>
+            <div style="flex:1">
+              <div class="a-title">Spike de latência na API</div>
+              <div class="a-meta">agora · endpoint /predict</div>
+            </div>
+            <span class="a-badge bc">Crítico</span>
+          </div>
+          <div class="alert-item">
+            <div class="a-dot a-amber"></div>
+            <div style="flex:1">
+              <div class="a-title">Variância alta no modelo</div>
+              <div class="a-meta">2 min atrás · v2.1 outputs</div>
+            </div>
+            <span class="a-badge bw">Aviso</span>
+          </div>
+          <div class="alert-item">
+            <div class="a-dot a-blue"></div>
+            <div style="flex:1">
+              <div class="a-title">Cache Redis quase cheio</div>
+              <div class="a-meta">8 min atrás · 89% utilização</div>
+            </div>
+            <span class="a-badge bi">Info</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="row2">
+        <div class="card">
+          <div class="card-hdr">
+            <div class="card-title">📈 Top modelos por acurácia</div>
+          </div>
+          <div class="fi-row">
+            <div class="fi-lbl">Modelo v2.1</div>
+            <div class="fi-bg"><div class="fi-fill" style="width:94.2%;background:#185FA5"></div></div>
+            <div class="fi-val">94.2%</div>
+          </div>
+          <div class="fi-row">
+            <div class="fi-lbl">Modelo v2.0</div>
+            <div class="fi-bg"><div class="fi-fill" style="width:91.8%;background:#0F6E56"></div></div>
+            <div class="fi-val">91.8%</div>
+          </div>
+          <div class="fi-row">
+            <div class="fi-lbl">Modelo v1.9</div>
+            <div class="fi-bg"><div class="fi-fill" style="width:88.5%;background:#854F0B"></div></div>
+            <div class="fi-val">88.5%</div>
+          </div>
+          <div class="fi-row">
+            <div class="fi-lbl">Modelo v1.8</div>
+            <div class="fi-bg"><div class="fi-fill" style="width:85.2%;background:#A32D2D"></div></div>
+            <div class="fi-val">85.2%</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-hdr">
+            <div class="card-title">🌍 Cobertura por região</div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:8px">
+            <div class="metric-mini-grid">
+              <div class="metric-mini">
+                <div class="mm-val">31</div>
+                <div class="mm-lbl">Estados</div>
+              </div>
+              <div class="metric-mini">
+                <div class="mm-val">5.4K</div>
+                <div class="mm-lbl">Municípios</div>
+              </div>
+            </div>
+            <div class="metric-mini-grid">
+              <div class="metric-mini">
+                <div class="mm-val">12.4K</div>
+                <div class="mm-lbl">Estabelecimentos</div>
+              </div>
+              <div class="metric-mini">
+                <div class="mm-val">24h/7d</div>
+                <div class="mm-lbl">Uptime</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+
+    requestAnimationFrame(() => {
+      const hrs = ['00h', '06h', '12h', '18h', '24h'];
+      const data = [45, 52, 48, 61, 55];
+      
+      charts['overview'] = new Chart(document.getElementById('overview-chart'), {
+        type: 'line',
+        data: {
+          labels: hrs,
+          datasets: [{
+            label: 'Carga estimada',
+            data: data,
+            borderColor: '#185FA5',
+            backgroundColor: 'rgba(24, 95, 165, 0.1)',
+            borderWidth: 2,
+            pointRadius: 4,
+            pointBackgroundColor: '#185FA5',
+            pointBorderColor: '#fff',
+            pointBorderWidth: 2,
+            fill: true,
+            tension: 0.4
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false }
+          },
+          scales: {
+            x: {
+              ticks: { color: '#666' },
+              grid: { color: '#f0f0f0' },
+              border: { display: false }
+            },
+            y: {
+              ticks: { color: '#666' },
+              grid: { color: '#f0f0f0' },
+              border: { display: false }
+            }
+          }
+        }
+      });
+    });
+  }
+
+  function renderForecast() {
+    document.getElementById('page-title').textContent = 'Previsões';
+    document.getElementById('page-sub').textContent = 'Modelos preditivos para as próximas 72 horas';
+    
+    document.getElementById('page-content').innerHTML = `
+      <div class="kpi-row">
+        <div class="kpi">
+          <div class="kpi-lbl">📊 Previsões rodadas</div>
+          <div class="kpi-val">3</div>
+          <div class="kpi-delta delta-g">últimas 24h</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-lbl">🎯 Confiabilidade média</div>
+          <div class="kpi-val">89.3%</div>
+          <div class="kpi-delta delta-g">dentro do esperado</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-lbl">⏱️ Tempo médio</div>
+          <div class="kpi-val">2.4s</div>
+          <div class="kpi-delta delta-g">por batch</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-lbl">🚀 Status</div>
+          <div class="kpi-val" style="color:#3B6D11">Ativo</div>
+          <div class="kpi-delta delta-g">rodando agora</div>
+        </div>
+      </div>
+
+      <div class="row2">
+        <div class="card">
+          <div class="card-hdr">
+            <div class="card-title">📈 Demanda estimada (72h)</div>
+          </div>
+          <div class="chart-wrap">
+            <canvas id="forecast-chart">Carregando previsão...</canvas>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-hdr">
+            <div class="card-title">📋 Modelos em produção</div>
+          </div>
+          <div class="source-row">
+            <div>
+              <div style="font-size:13px;font-weight:500;color:var(--color-text-primary)">Modelo v2.1</div>
+              <div style="font-size:11px;color:var(--color-text-secondary)">Previsão de demanda hospitalar</div>
+            </div>
+            <span class="src-ok">Ativo</span>
+          </div>
+          <div class="source-row">
+            <div>
+              <div style="font-size:13px;font-weight:500;color:var(--color-text-primary)">Modelo v2.0</div>
+              <div style="font-size:11px;color:var(--color-text-secondary)">Análise de tendências sazonais</div>
+            </div>
+            <span class="src-ok">Ativo</span>
+          </div>
+          <div class="source-row">
+            <div>
+              <div style="font-size:13px;font-weight:500;color:var(--color-text-primary)">Modelo v1.9</div>
+              <div style="font-size:11px;color:var(--color-text-secondary)">Detecção de anomalias</div>
+            </div>
+            <span class="src-lag">Em teste</span>
+          </div>
+        </div>
+      </div>
+    `;
+
+    requestAnimationFrame(() => {
+      const hours = Array.from({length: 24}, (_, i) => `${i}h`);
+      const data = hours.map(() => 40 + Math.random() * 25);
+      
+      charts['forecast'] = new Chart(document.getElementById('forecast-chart'), {
+        type: 'bar',
+        data: {
+          labels: hours,
+          datasets: [{
+            label: 'Carga prevista',
+            data: data,
+            backgroundColor: '#185FA5',
+            borderRadius: 4
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { grid: { display: false }, ticks: { color: '#666' } },
+            y: { grid: { color: '#f0f0f0' }, ticks: { color: '#666' } }
+          }
+        }
+      });
+    });
+  }
+
+  function renderAlerts() {
+    document.getElementById('page-title').textContent = 'Alertas';
+    document.getElementById('page-sub').textContent = '2 alertas ativos · últimas 48 horas';
+    
+    document.getElementById('page-content').innerHTML = `
+      <div class="kpi-row">
+        <div class="kpi">
+          <div class="kpi-lbl">🔴 Críticos</div>
+          <div class="kpi-val">1</div>
+          <div class="kpi-delta delta-r">agora</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-lbl">🟡 Avisos</div>
+          <div class="kpi-val">1</div>
+          <div class="kpi-delta delta-g">monitorando</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-lbl">ℹ️ Informativos</div>
+          <div class="kpi-val">8</div>
+          <div class="kpi-delta delta-g">últimas 48h</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-lbl">✅ Resolvidos</div>
+          <div class="kpi-val">42</div>
+          <div class="kpi-delta delta-g">semana</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-hdr">
+          <div class="card-title">📢 Feed de alertas</div>
+        </div>
+        <div class="alert-item">
+          <div class="a-dot a-red"></div>
+          <div style="flex:1">
+            <div class="a-title">Spike crítico de latência</div>
+            <div class="a-meta">agora · endpoint /predict · 2.847ms</div>
+          </div>
+          <span class="a-badge bc">CRÍTICO</span>
+        </div>
+        <div class="alert-item">
+          <div class="a-dot a-amber"></div>
+          <div style="flex:1">
+            <div class="a-title">Modelo em degradação</div>
+            <div class="a-meta">1 min atrás · acurácia em queda</div>
+          </div>
+          <span class="a-badge bw">AVISO</span>
+        </div>
+        <div class="alert-item">
+          <div class="a-dot a-blue"></div>
+          <div style="flex:1">
+            <div class="a-title">Backup concluído</div>
+            <div class="a-meta">5 min atrás · 24.3 GB sincronizado</div>
+          </div>
+          <span class="a-badge bi">INFO</span>
+        </div>
+        <div class="alert-item">
+          <div class="a-dot a-green"></div>
+          <div style="flex:1">
+            <div class="a-title">Health check passou</div>
+            <div class="a-meta">10 min atrás · todos os serviços OK</div>
+          </div>
+          <span class="a-badge" style="background:#EAF3DE;color:#3B6D11">OK</span>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderModels() {
+    document.getElementById('page-title').textContent = 'Modelos ML';
+    document.getElementById('page-sub').textContent = 'Desempenho e rastreamento de experimentos';
+    
+    document.getElementById('page-content').innerHTML = `
+      <div class="kpi-row">
+        <div class="kpi">
+          <div class="kpi-lbl">📦 Modelos em produção</div>
+          <div class="kpi-val">3</div>
+          <div class="kpi-delta delta-g">MLflow v2.1</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-lbl">🧪 Experimentos</div>
+          <div class="kpi-val">47</div>
+          <div class="kpi-delta delta-g">últimos 30 dias</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-lbl">📊 Acurácia média</div>
+          <div class="kpi-val">91.2%</div>
+          <div class="kpi-delta delta-g">melhora +2.1%</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-lbl">⚡ Tempo de treino</div>
+          <div class="kpi-val">4.2h</div>
+          <div class="kpi-delta delta-g">batch principal</div>
+        </div>
+      </div>
+
+      <div class="row2">
+        <div class="card">
+          <div class="card-hdr">
+            <div class="card-title">📊 Comparativo de acurácia</div>
+          </div>
+          <div class="chart-wrap">
+            <canvas id="models-chart">Carregando gráfico...</canvas>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-hdr">
+            <div class="card-title">🏆 Top 5 experimentos</div>
+          </div>
+          <div class="fi-row">
+            <div class="fi-lbl">exp_v2.1_001</div>
+            <div class="fi-bg"><div class="fi-fill" style="width:94.2%;background:#185FA5"></div></div>
+            <div class="fi-val">94.2%</div>
+          </div>
+          <div class="fi-row">
+            <div class="fi-lbl">exp_v2.0_042</div>
+            <div class="fi-bg"><div class="fi-fill" style="width:92.8%;background:#0F6E56"></div></div>
+            <div class="fi-val">92.8%</div>
+          </div>
+          <div class="fi-row">
+            <div class="fi-lbl">exp_v2.0_038</div>
+            <div class="fi-bg"><div class="fi-fill" style="width:91.5%;background:#854F0B"></div></div>
+            <div class="fi-val">91.5%</div>
+          </div>
+          <div class="fi-row">
+            <div class="fi-lbl">exp_v1.9_156</div>
+            <div class="fi-bg"><div class="fi-fill" style="width:89.3%;background:#A32D2D"></div></div>
+            <div class="fi-val">89.3%</div>
+          </div>
+          <div class="fi-row">
+            <div class="fi-lbl">exp_v1.8_201</div>
+            <div class="fi-bg"><div class="fi-fill" style="width:87.1%;background:#639922"></div></div>
+            <div class="fi-val">87.1%</div>
+          </div>
+        </div>
+      </div>
+    `;
+
+    requestAnimationFrame(() => {
+      charts['models'] = new Chart(document.getElementById('models-chart'), {
+        type: 'radar',
+        data: {
+          labels: ['Acurácia', 'Precisão', 'Recall', 'F1', 'AUC'],
+          datasets: [
+            {
+              label: 'v2.1',
+              data: [94.2, 93.8, 92.1, 93.0, 94.5],
+              borderColor: '#185FA5',
+              backgroundColor: 'rgba(24, 95, 165, 0.15)',
+              borderWidth: 2
+            },
+            {
+              label: 'v2.0',
+              data: [91.8, 91.2, 90.5, 91.0, 92.1],
+              borderColor: '#0F6E56',
+              backgroundColor: 'rgba(15, 110, 86, 0.15)',
+              borderWidth: 2
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { position: 'bottom' }
+          }
+        }
+      });
+    });
+  }
+
+  function renderData() {
+    document.getElementById('page-title').textContent = 'Fontes de dados';
+    document.getElementById('page-sub').textContent = 'Pipelines ETL e qualidade de dados';
+    
+    document.getElementById('page-content').innerHTML = `
+      <div class="kpi-row">
+        <div class="kpi">
+          <div class="kpi-lbl">🔌 Pipelines ativos</div>
+          <div class="kpi-val">4</div>
+          <div class="kpi-delta delta-g">INMET · SIH · CNES · IBGE</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-lbl">📦 Registros hoje</div>
+          <div class="kpi-val">2.4M</div>
+          <div class="kpi-delta delta-g">+12% vs. ontem</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-lbl">✅ Taxa de qualidade</div>
+          <div class="kpi-val">96.8%</div>
+          <div class="kpi-delta delta-g">missing < 3%</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-lbl">⚖️ Violações LGPD</div>
+          <div class="kpi-val">0</div>
+          <div class="kpi-delta delta-g">CI/CD: todos verdes</div>
+        </div>
+      </div>
+
+      <div class="row2">
+        <div class="card">
+          <div class="card-hdr">
+            <div class="card-title">📊 Status das fontes</div>
+          </div>
+          <div class="source-row">
+            <div>
+              <div style="font-size:13px;font-weight:500;color:var(--color-text-primary)">DataSUS / SIH-SUS</div>
+              <div style="font-size:11px;color:var(--color-text-secondary)">Internações hospitalares · 2.1M/mês</div>
+            </div>
+            <span class="src-ok">Atualizado</span>
+          </div>
+          <div class="source-row">
+            <div>
+              <div style="font-size:13px;font-weight:500;color:var(--color-text-primary)">INMET</div>
+              <div style="font-size:11px;color:var(--color-text-secondary)">Dados climáticos · 312 municípios</div>
+            </div>
+            <span class="src-ok">Atualizado</span>
+          </div>
+          <div class="source-row">
+            <div>
+              <div style="font-size:13px;font-weight:500;color:var(--color-text-primary)">IBGE</div>
+              <div style="font-size:11px;color:var(--color-text-secondary)">Dados demográficos · Censo 2022</div>
+            </div>
+            <span class="src-ok">Atualizado</span>
+          </div>
+          <div class="source-row">
+            <div>
+              <div style="font-size:13px;font-weight:500;color:var(--color-text-primary)">CNES</div>
+              <div style="font-size:11px;color:var(--color-text-secondary)">Estabelecimentos de saúde · 1.847</div>
+            </div>
+            <span class="src-lag">Lag 2 dias</span>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-hdr">
+            <div class="card-title">📋 Checklist LGPD</div>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:0.5px solid var(--color-border-tertiary);font-size:12px">
+            <span style="color:#3B6D11">✓</span>
+            <div style="flex:1"><span style="font-weight:500">R01</span> <span style="color:var(--color-text-secondary)">Sem PII nos pipelines</span></div>
+            <span style="font-size:10px;background:#EAF3DE;color:#3B6D11;padding:1px 7px;border-radius:20px">30/30</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:0.5px solid var(--color-border-tertiary);font-size:12px">
+            <span style="color:#3B6D11">✓</span>
+            <div style="flex:1"><span style="font-weight:500">R02</span> <span style="color:var(--color-text-secondary)">Granularidade mínima</span></div>
+            <span style="font-size:10px;background:#EAF3DE;color:#3B6D11;padding:1px 7px;border-radius:20px">Verif.</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:0.5px solid var(--color-border-tertiary);font-size:12px">
+            <span style="color:#3B6D11">✓</span>
+            <div style="flex:1"><span style="font-weight:500">R03</span> <span style="color:var(--color-text-secondary)">Células n<5 suprimidas</span></div>
+            <span style="font-size:10px;background:#EAF3DE;color:#3B6D11;padding:1px 7px;border-radius:20px">Ativo</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;padding:5px 0;font-size:12px">
+            <span style="color:#3B6D11">✓</span>
+            <div style="flex:1"><span style="font-weight:500">R04</span> <span style="color:var(--color-text-secondary)">AES-256</span></div>
+            <span style="font-size:10px;background:#EAF3DE;color:#3B6D11;padding:1px 7px;border-radius:20px">Conf.</span>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderDeploy() {
+    document.getElementById('page-title').textContent = 'Deploy';
+    document.getElementById('page-sub').textContent = 'Status da Fase 4 — React + Prometheus + Grafana';
+    
+    document.getElementById('page-content').innerHTML = `
+      <div class="kpi-row">
+        <div class="kpi">
+          <div class="kpi-lbl">📦 Fase 4 — status</div>
+          <div class="kpi-val" style="color:#3B6D11">Completa</div>
+          <div class="kpi-delta delta-g">React + Prom + Grafana</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-lbl">✅ Testes totais</div>
+          <div class="kpi-val">91</div>
+          <div class="kpi-delta delta-g">91 passed · 0 failed</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-lbl">📊 Cobertura código</div>
+          <div class="kpi-val">88%</div>
+          <div class="kpi-delta delta-g">target: 85%+ ✓</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-lbl">⚡ Latência P95</div>
+          <div class="kpi-val">120ms</div>
+          <div class="kpi-delta delta-g">P50: 38ms</div>
+        </div>
+      </div>
+
+      <div class="row2">
+        <div class="card">
+          <div class="card-hdr">
+            <div class="card-title">🚀 Progresso das fases</div>
+          </div>
+          <div class="prog-section">
+            <div class="prog-row">
+              <div class="prog-lbl">Fase 1</div>
+              <div class="prog-bg"><div class="prog-fill" style="width:100%;background:#185FA5"></div></div>
+              <div class="prog-val">100%</div>
+              <span class="phase-badge pf1">30 testes</span>
+            </div>
+            <div class="prog-row">
+              <div class="prog-lbl">Fase 2</div>
+              <div class="prog-bg"><div class="prog-fill" style="width:100%;background:#0F6E56"></div></div>
+              <div class="prog-val">100%</div>
+              <span class="phase-badge pf2">24 testes</span>
+            </div>
+            <div class="prog-row">
+              <div class="prog-lbl">Fase 3</div>
+              <div class="prog-bg"><div class="prog-fill" style="width:100%;background:#854F0B"></div></div>
+              <div class="prog-val">100%</div>
+              <span class="phase-badge pf3">37 testes</span>
+            </div>
+            <div class="prog-row">
+              <div class="prog-lbl">Fase 4</div>
+              <div class="prog-bg"><div class="prog-fill" style="width:100%;background:#A32D2D"></div></div>
+              <div class="prog-val">100%</div>
+              <span class="phase-badge pf4">Completa</span>
+            </div>
+          </div>
+
+          <div style="margin-top:12px">
+            <div class="card-title" style="margin-bottom:8px">⚙️ Stack de observabilidade</div>
+            <div class="source-row">
+              <div>
+                <div style="font-size:12px;font-weight:500">Prometheus</div>
+                <div style="font-size:11px;color:var(--color-text-secondary)">Métricas de sistema</div>
+              </div>
+              <span class="src-ok">Ativo</span>
+            </div>
+            <div class="source-row">
+              <div>
+                <div style="font-size:12px;font-weight:500">Grafana</div>
+                <div style="font-size:11px;color:var(--color-text-secondary)">Dashboards</div>
+              </div>
+              <span class="src-ok">Ativo</span>
+            </div>
+            <div class="source-row">
+              <div>
+                <div style="font-size:12px;font-weight:500">MLflow</div>
+                <div style="font-size:11px;color:var(--color-text-secondary)">Rastreamento</div>
+              </div>
+              <span class="src-ok">Ativo</span>
+            </div>
+            <div class="source-row">
+              <div>
+                <div style="font-size:12px;font-weight:500">RabbitMQ</div>
+                <div style="font-size:11px;color:var(--color-text-secondary)">Fila de alertas</div>
+              </div>
+              <span class="src-ok">Ativo</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-hdr">
+            <div class="card-title">📊 Métricas (últimas 6h)</div>
+          </div>
+          <div class="chart-wrap">
+            <canvas id="deploy-chart">Carregando gráfico...</canvas>
+          </div>
+          <div style="margin-top:12px">
+            <div class="card-title" style="margin-bottom:8px">🐳 Containers Docker</div>
+            <div style="display:flex;justify-content:space-between;padding:4px 0;font-size:11px;border-bottom:0.5px solid var(--color-border-tertiary)">
+              <span style="color:var(--color-text-secondary);font-family:var(--font-mono)">postgres:timescaledb</span>
+              <span style="color:var(--color-text-tertiary)">:5432</span>
+              <span style="color:#3B6D11">✓ Rodando</span>
+            </div>
+            <div style="display:flex;justify-content:space-between;padding:4px 0;font-size:11px;border-bottom:0.5px solid var(--color-border-tertiary)">
+              <span style="color:var(--color-text-secondary);font-family:var(--font-mono)">redis:7-alpine</span>
+              <span style="color:var(--color-text-tertiary)">:6379</span>
+              <span style="color:#3B6D11">✓ Rodando</span>
+            </div>
+            <div style="display:flex;justify-content:space-between;padding:4px 0;font-size:11px;border-bottom:0.5px solid var(--color-border-tertiary)">
+              <span style="color:var(--color-text-secondary);font-family:var(--font-mono)">minio/minio</span>
+              <span style="color:var(--color-text-tertiary)">:9000</span>
+              <span style="color:#3B6D11">✓ Rodando</span>
+            </div>
+            <div style="display:flex;justify-content:space-between;padding:4px 0;font-size:11px;">
+              <span style="color:var(--color-text-secondary);font-family:var(--font-mono)">rabbitmq</span>
+              <span style="color:var(--color-text-tertiary)">:5672</span>
+              <span style="color:#3B6D11">✓ Rodando</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+
+    requestAnimationFrame(() => {
+      const hrs = ['00h', '01h', '02h', '03h', '04h', '05h'];
+      const lat50 = hrs.map(() => 35 + Math.random() * 10);
+      const lat95 = hrs.map(() => 100 + Math.random() * 40);
+      
+      charts['deploy'] = new Chart(document.getElementById('deploy-chart'), {
+        type: 'line',
+        data: {
+          labels: hrs,
+          datasets: [
+            {
+              label: 'p50 (ms)',
+              data: lat50.map(v => Math.round(v)),
+              borderColor: '#185FA5',
+              borderWidth: 2,
+              pointRadius: 3,
+              fill: false,
+              tension: 0.4
+            },
+            {
+              label: 'p95 (ms)',
+              data: lat95.map(v => Math.round(v)),
+              borderColor: '#EF9F27',
+              borderWidth: 2,
+              pointRadius: 3,
+              fill: false,
+              tension: 0.4,
+              borderDash: [4, 2]
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { ticks: { color: '#666' }, grid: { color: '#f0f0f0' }, border: { display: false } },
+            y: { ticks: { color: '#666' }, grid: { color: '#f0f0f0' }, border: { display: false } }
+          }
+        }
+      });
+    });
+  }
+
+  // Initialize
+  renderOverview();
+</script>
+
+</body>
+</html>
